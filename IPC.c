@@ -59,3 +59,46 @@ int main()
 
     return 0;
 }
+
+/*
+#include <stdio.h>
+#include <unistd.h>
+#include <string.h>
+
+int main()
+{
+    int fd[2];
+
+    char write_msg[] = "Hello from parent via Pipe";
+    char read_msg[100];
+
+    // Create pipe
+    pipe(fd);
+
+    // Create child process
+    if (fork() == 0)
+    {
+        // Child process
+        close(fd[1]);
+
+        // Read message from pipe
+        read(fd[0], read_msg, sizeof(read_msg));
+
+        printf("Child received: %s\n", read_msg);
+
+        close(fd[0]);
+    }
+    else
+    {
+        // Parent process
+        close(fd[0]);
+
+        // Write message into pipe
+        write(fd[1], write_msg, strlen(write_msg) + 1);
+
+        close(fd[1]);
+    }
+
+    return 0;
+}
+*/
