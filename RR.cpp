@@ -9,69 +9,52 @@ int main()
     int n, tq;
     int at[20], bt[20], rem[20], ct[20], tat[20], wt[20];
     bool visited[20] = {false};
-    float avgWT = 0, avgTAT = 0;
-    int time = 0, count = 0;
 
     queue<int> q;
-    vector<int> order, endTime;
+    vector<int> gantt, endTime;
+
+    int time = 0, completed = 0;
+    float avgWT = 0, avgTAT = 0;
 
     cout << "Enter number of processes: ";
     cin >> n;
 
-    if(n <= 0 || n > 20)
-    {
-        cout << "Invalid number of processes!";
-        return 0;
-    }
-
-    // Input process details
     for(int i = 0; i < n; i++)
     {
-        cout << "\nEnter Arrival Time of P" << i+1 << ": ";
-        cin >> at[i];
-
-        cout << "Enter Burst Time of P" << i+1 << ": ";
-        cin >> bt[i];
+        cout << "Enter AT and BT of P" << i+1 << ": ";
+        cin >> at[i] >> bt[i];
 
         rem[i] = bt[i];
     }
 
-    cout << "\nEnter Time Quantum: ";
+    cout << "Enter Time Quantum: ";
     cin >> tq;
 
-    if(tq <= 0)
-    {
-        cout << "Invalid Time Quantum!";
-        return 0;
-    }
-
-    // Push processes that arrive at time 0
+    // Add processes arriving at time 0
     for(int i = 0; i < n; i++)
     {
-        if(at[i] <= time)
+        if(at[i] == 0)
         {
             q.push(i);
             visited[i] = true;
         }
     }
 
-    // Round Robin Scheduling
-    while(count < n)
+    while(completed < n)
     {
-        // If ready queue is empty
+        // If queue is empty, move time to next arrival
         if(q.empty())
         {
-            int minAT = 1000000000;
+            int next = -1;
 
             for(int i = 0; i < n; i++)
             {
-                if(!visited[i] && at[i] < minAT)
-                    minAT = at[i];
+                if(!visited[i] && (next == -1 || at[i] < at[next]))
+                    next = i;
             }
 
-            // Record CPU idle time
-            order.push_back(-1);
-            time = minAT;
+            gantt.push_back(-1);
+            time = at[next];
             endTime.push_back(time);
 
             for(int i = 0; i < n; i++)
@@ -84,15 +67,20 @@ int main()
             }
         }
 
-        int idx = q.front();
+        int p = q.front();
         q.pop();
 
-        int exec = (rem[idx] > tq) ? tq : rem[idx];
+        int run;
 
-        time += exec;
-        rem[idx] -= exec;
+        if(rem[p] > tq)
+            run = tq;
+        else
+            run = rem[p];
 
-        order.push_back(idx);
+        time = time + run;
+        rem[p] = rem[p] - run;
+
+        gantt.push_back(p);
         endTime.push_back(time);
 
         // Add newly arrived processes
@@ -105,51 +93,41 @@ int main()
             }
         }
 
-        // Check whether process is completed
-        if(rem[idx] > 0)
+        // Check process completion
+        if(rem[p] == 0)
         {
-            q.push(idx);
+            ct[p] = time;
+            tat[p] = ct[p] - at[p];
+            wt[p] = tat[p] - bt[p];
+
+            avgWT += wt[p];
+            avgTAT += tat[p];
+
+            completed++;
         }
         else
         {
-            ct[idx] = time;
-
-            tat[idx] = ct[idx] - at[idx];
-            wt[idx] = tat[idx] - bt[idx];
-
-            avgWT += wt[idx];
-            avgTAT += tat[idx];
-
-            count++;
+            q.push(p);
         }
     }
 
-    // Display Gantt Chart
-    cout << "\n\nGANTT CHART\n";
+    // Gantt Chart
+    cout << "\nGANTT CHART\n";
 
-    cout << " ";
-    for(int i = 0; i < order.size(); i++)
-        cout << "--------";
-    cout << "-\n|";
-
-    for(int i = 0; i < order.size(); i++)
+    cout << "|";
+    for(int i = 0; i < gantt.size(); i++)
     {
-        if(order[i] == -1)
-            cout << " IDLE  |";
+        if(gantt[i] == -1)
+            cout << " IDLE |";
         else
-            cout << "  P" << order[i]+1 << "   |";
+            cout << " P" << gantt[i]+1 << " |";
     }
 
-    cout << "\n ";
-
-    for(int i = 0; i < order.size(); i++)
-        cout << "--------";
-    cout << "-\n0";
-
+    cout << "\n0";
     for(int i = 0; i < endTime.size(); i++)
         cout << "\t" << endTime[i];
 
-    // Display process table
+    // Process Table
     cout << "\n\nPID\tAT\tBT\tCT\tTAT\tWT\n";
 
     for(int i = 0; i < n; i++)
@@ -162,8 +140,8 @@ int main()
              << wt[i] << endl;
     }
 
-    cout << "\nAverage Waiting Time = " << avgWT/n;
-    cout << "\nAverage Turnaround Time = " << avgTAT/n;
+    cout << "\nAverage WT = " << avgWT/n;
+    cout << "\nAverage TAT = " << avgTAT/n;
 
     return 0;
 }
